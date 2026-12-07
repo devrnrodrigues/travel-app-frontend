@@ -55,7 +55,10 @@ function requestFormDataXhr(url, config) {
     };
 
     xhr.onerror = () => {
-      const error = new Error("Não foi possível conectar ao servidor.");
+      const error = new Error(
+        "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+      );
+      error.isNetworkError = true;
       reject(error);
     };
 
@@ -191,7 +194,16 @@ async function request(endpoint, options = {}, isRetry = false) {
 
     return data;
   } catch (err) {
-    throw err;
+    if (err?.status || err?.name === "AbortError") {
+      throw err;
+    }
+
+    const networkError = new Error(
+      "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+    );
+    networkError.isNetworkError = true;
+    networkError.cause = err;
+    throw networkError;
   }
 }
 
